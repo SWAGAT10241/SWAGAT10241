@@ -7,7 +7,6 @@ import { useGame } from './hooks/useGame.js';
 import { SCREENS } from './context/gameReducer.js';
 import { ErrorBoundary } from './components/common/ErrorBoundary.jsx';
 import { Header } from './components/layout/Header.jsx';
-import { Footer } from './components/layout/Footer.jsx';
 import { BackgroundWaves } from './components/layout/BackgroundWaves.jsx';
 import { Dashboard } from './components/dashboard/Dashboard.jsx';
 import { GameView } from './components/game/GameView.jsx';
@@ -16,23 +15,23 @@ import { CustomCursor } from './components/common/CustomCursor.jsx';
 
 function MainShell() {
   const { currentScreen } = useGame();
+  const isGame = currentScreen === SCREENS.GAME;
 
   return (
-    <div className="app-root-shell">
+    <div className={`app-root-shell ${isGame ? 'arcade-mode' : 'editorial-mode'}`}>
       <CustomCursor />
       <BackgroundWaves />
 
-      {currentScreen === SCREENS.DASHBOARD && (
+      {!isGame && (
         <>
           <Header />
-          <main className="main-content-stage">
+          <main className="editorial-stage">
             <Dashboard />
           </main>
-          <Footer />
         </>
       )}
 
-      {currentScreen === SCREENS.GAME && <GameView />}
+      {isGame && <GameView />}
 
       <Toast />
     </div>

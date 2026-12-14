@@ -1,26 +1,39 @@
 /**
- * @fileoverview Ambient Dynamic PlayStation Wave Canvas & Seasonal Weather
- * Renders procedural light ribbons alongside interactive seasonal particles
- * (Winter Snow, Autumn Leaves, Rain Water Drops & Ripples, Sakura Petals, Summer Fireflies).
+ * @fileoverview Ambient Seasonal Atmosphere Canvas
+ * Renders zero-dependency @swagat10241/seasonal-particles cleanly over the watercolor
+ * editorial canvas; keeps PlayStation sine ribbons for Arcade gameplay mode.
  */
 import React, { useEffect, useRef } from 'react';
 import { useGame } from '../../hooks/useGame.js';
 import { SeasonalParticles } from '@swagat10241/seasonal-particles';
 import { SEASON_PRESETS, SEASONS } from '../../config/season.config.js';
+import { SCREENS } from '../../context/gameReducer.js';
 
 export function BackgroundWaves() {
   const canvasRef = useRef(null);
   const particleEngineRef = useRef(null);
-  const { activeSeason } = useGame();
+  const { activeSeason, theme, currentScreen } = useGame();
   const seasonRef = useRef(activeSeason);
+  const themeRef = useRef(theme);
+  const screenRef = useRef(currentScreen);
 
-  // Update ref and particle engine whenever active season changes
   useEffect(() => {
     seasonRef.current = activeSeason;
     if (particleEngineRef.current) {
       particleEngineRef.current.setSeason(activeSeason);
     }
   }, [activeSeason]);
+
+  useEffect(() => {
+    themeRef.current = theme;
+    if (particleEngineRef.current) {
+      particleEngineRef.current.setTheme(theme);
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    screenRef.current = currentScreen;
+  }, [currentScreen]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -43,7 +56,10 @@ export function BackgroundWaves() {
     resize();
     window.addEventListener('resize', resize);
 
-    const particles = new SeasonalParticles(canvas.width, canvas.height, seasonRef.current);
+    const particles = new SeasonalParticles(canvas.width, canvas.height, {
+      season: seasonRef.current,
+      theme: themeRef.current,
+    });
     particleEngineRef.current = particles;
 
     const onMouseMove = (e) => {
@@ -53,6 +69,9 @@ export function BackgroundWaves() {
       particles.onPointerLeave();
     };
     const onClick = (e) => {
+      if (e.target && e.target.closest && e.target.closest('button, a, input, select, textarea, summary')) {
+        return;
+      }
       particles.onClick(e.clientX, e.clientY);
     };
 
@@ -64,29 +83,31 @@ export function BackgroundWaves() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       step += 0.015;
 
-      const currentSeason = seasonRef.current;
-      const currentPreset = SEASON_PRESETS[currentSeason] || SEASON_PRESETS[SEASONS.WINTER];
-      const colors = currentPreset.waveColors;
+      // Render PlayStation sine ribbons strictly in Arcade mode so the watercolor
+      // editorial paper background remains calm, crisp, and museum-grade.
+      if (screenRef.current === SCREENS.GAME) {
+        const currentSeason = seasonRef.current;
+        const currentPreset = SEASON_PRESETS[currentSeason] || SEASON_PRESETS[SEASONS.WINTER];
+        const colors = currentPreset.waveColors;
 
-      // 1. Draw PlayStation Ambient Light Ribbons
-      for (let layer = 0; layer < 4; layer++) {
-        ctx.beginPath();
-        const freq = 0.0025 + layer * 0.001;
-        const amp = 32 + layer * 14;
-        const offset = canvas.height * 0.66 + layer * 28;
+        for (let layer = 0; layer < 4; layer++) {
+          ctx.beginPath();
+          const freq = 0.0025 + layer * 0.001;
+          const amp = 28 + layer * 12;
+          const offset = canvas.height * 0.68 + layer * 26;
 
-        for (let x = 0; x <= canvas.width; x += 16) {
-          const y = offset + Math.sin(x * freq + step + layer * 1.45) * amp;
-          if (x === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
+          for (let x = 0; x <= canvas.width; x += 18) {
+            const y = offset + Math.sin(x * freq + step + layer * 1.45) * amp;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+
+          ctx.strokeStyle = colors[layer] || colors[0];
+          ctx.lineWidth = 2.4;
+          ctx.stroke();
         }
-
-        ctx.strokeStyle = colors[layer] || colors[0];
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
       }
 
-      // 2. Update and Draw Seasonal Particles (Snow, Autumn Leaves, Rain Water Drops)
       particles.update();
       particles.draw(ctx);
 

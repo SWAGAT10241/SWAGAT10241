@@ -2,6 +2,7 @@
  * @fileoverview Accessible Modal Dialog Component
  */
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 export function Modal({ isOpen, onClose, title, children }) {
   useEffect(() => {
@@ -17,7 +18,7 @@ export function Modal({ isOpen, onClose, title, children }) {
 
   if (!isOpen) return null;
 
-  return (
+  const dialog = (
     <div className="ps-modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
       <div className="ps-modal-container" onClick={(e) => e.stopPropagation()}>
         <div className="ps-modal-header">
@@ -35,5 +36,10 @@ export function Modal({ isOpen, onClose, title, children }) {
       </div>
     </div>
   );
+
+  if (typeof document !== 'undefined' && document.body) {
+    return createPortal(dialog, document.body);
+  }
+  return dialog;
 }
 

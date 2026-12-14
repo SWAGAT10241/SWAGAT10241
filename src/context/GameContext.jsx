@@ -10,6 +10,7 @@ import { SEASONS, resolveActiveSeason } from '../config/season.config.js';
 const STORAGE_KEY_HIGH_SCORE = 'swagat_cyberpulse_highscore';
 const STORAGE_KEY_AUDIO_MUTED = 'swagat_cyberpulse_audiomuted';
 const STORAGE_KEY_SEASON = 'swagat_cyberpulse_season';
+const STORAGE_KEY_THEME = 'swagat_editorial_theme_v2';
 
 export const GameContext = createContext(null);
 
@@ -18,11 +19,13 @@ export function GameProvider({ children }) {
     const savedHighScore = storage.get(STORAGE_KEY_HIGH_SCORE, 0);
     const audioMuted = storage.get(STORAGE_KEY_AUDIO_MUTED, false);
     const savedSeason = storage.get(STORAGE_KEY_SEASON, SEASONS.AUTO);
+    const savedTheme = storage.get(STORAGE_KEY_THEME, 'light');
     return {
       ...init,
       highScore: savedHighScore,
       audioEnabled: !audioMuted,
       season: savedSeason,
+      theme: savedTheme === 'dark' ? 'dark' : 'light',
     };
   });
 
@@ -41,6 +44,24 @@ export function GameProvider({ children }) {
   useEffect(() => {
     storage.set(STORAGE_KEY_SEASON, state.season);
   }, [state.season]);
+
+  // Sync visual theme polarity & active screen to DOM and storage
+  useEffect(() => {
+    storage.set(STORAGE_KEY_THEME, state.theme);
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.theme = state.theme;
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        metaTheme.setAttribute('content', state.theme === 'light' ? '#f8f7f3' : '#070b14');
+      }
+    }
+  }, [state.theme]);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.screen = state.currentScreen;
+    }
+  }, [state.currentScreen]);
 
   // Navigation actions
   const navigateTo = useCallback((screen) => {
@@ -100,6 +121,14 @@ export function GameProvider({ children }) {
     dispatch({ type: ACTION_TYPES.SET_SEASON, payload: season });
   }, []);
 
+  const toggleTheme = useCallback(() => {
+    dispatch({ type: ACTION_TYPES.TOGGLE_THEME });
+  }, []);
+
+  const setTheme = useCallback((theme) => {
+    dispatch({ type: ACTION_TYPES.SET_THEME, payload: theme });
+  }, []);
+
   const activeSeason = useMemo(
     () => resolveActiveSeason(state.season),
     [state.season]
@@ -110,6 +139,8 @@ export function GameProvider({ children }) {
       ...state,
       activeSeason,
       setSeason,
+      toggleTheme,
+      setTheme,
       navigateTo,
       openModal,
       closeModal,
@@ -126,6 +157,8 @@ export function GameProvider({ children }) {
       state,
       activeSeason,
       setSeason,
+      toggleTheme,
+      setTheme,
       navigateTo,
       openModal,
       closeModal,

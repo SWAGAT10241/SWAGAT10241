@@ -1,64 +1,105 @@
 /**
- * @fileoverview PlayStation Top Navigation Bar Component
+ * @fileoverview Editorial Navigation Header with Dual-Theme Toggle & Console Controls
  */
 import React from 'react';
 import { useGame } from '../../hooks/useGame.js';
-import { useClock } from '../../hooks/useClock.js';
-import { SEASON_PRESETS, SEASONS } from '../../config/season.config.js';
+import { SEASON_PRESETS } from '../../config/season.config.js';
+import { audioEngine } from '../../game/audio/AudioEngine.js';
+import { SCREENS } from '../../context/gameReducer.js';
+
+const NAV_LINKS = [
+  { href: '#story', label: 'STORY' },
+  { href: '#architecture', label: 'SYSTEM MAP' },
+  { href: '#builds', label: 'BUILDS' },
+  { href: '#timeline', label: 'TIMELINE' },
+  { href: '#stack', label: 'STACK' },
+  { href: '#faq', label: 'Q&A' },
+];
 
 export function Header() {
-  const { audioEnabled, toggleAudio, openModal, season, activeSeason } = useGame();
-  const timeString = useClock();
+  const {
+    theme,
+    toggleTheme,
+    openModal,
+    activeSeason,
+    audioEnabled,
+    toggleAudio,
+    navigateTo,
+    triggerToast,
+  } = useGame();
 
   const currentIcon = SEASON_PRESETS[activeSeason]?.icon || '❄️';
-  const isAuto = season === SEASONS.AUTO;
+
+  const handleLaunchGame = () => {
+    audioEngine.init();
+    audioEngine.bootChime();
+    navigateTo(SCREENS.GAME);
+    setTimeout(() => {
+      triggerToast('STAGE 07 COMBAT PROTOCOL', 'Defeat the Omega Dreadnought');
+    }, 1200);
+  };
 
   return (
-    <header className="ps-header">
-      <div className="nav-left">
-        <div className="ps-brand-logo" aria-label="PlayStation OS">
-          PS
-        </div>
-        <nav className="nav-tabs" aria-label="Console Navigation">
-          <button type="button" className="nav-tab active">
-            GAMES
-          </button>
-          <button
-            type="button"
-            className="nav-tab"
-            onClick={() => openModal('LEADERBOARD')}
-          >
-            LEADERBOARD
-          </button>
-          <button
-            type="button"
-            className="nav-tab"
-            onClick={() => openModal('SEASON_SELECT')}
-            title="Configure Ambient Weather & Seasons"
-          >
-            {currentIcon} {isAuto ? 'SEASON: AUTO' : `SEASON: ${SEASON_PRESETS[activeSeason]?.tag.toUpperCase()}`}
-          </button>
-          <button
-            type="button"
-            className="nav-tab"
-            onClick={toggleAudio}
-            title={audioEnabled ? 'Mute Procedural Audio' : 'Unmute Procedural Audio'}
-          >
-            {audioEnabled ? '🔊 AUDIO: ON' : '🔇 AUDIO: OFF'}
-          </button>
-        </nav>
-      </div>
+    <header className="ed-header">
+      <div className="ed-header-inner">
+        <a href="#top" className="ed-monogram" aria-label="Swagat Sourav Dhar — Back to top">
+          <span className="ed-monogram-glyph">S</span>
+          <span className="ed-monogram-dot" aria-hidden="true" />
+          <span className="ed-monogram-code">10241</span>
+        </a>
 
-      <div className="nav-right">
-        <div className="trophy-badge" title="Trophy Rank">
-          🏆 LEVEL 99
-        </div>
-        <div className="user-profile">
-          <span className="online-indicator" aria-hidden="true" />
-          <span className="user-name">SWAGAT10241</span>
-        </div>
-        <div className="clock-display" aria-label="System Time">
-          {timeString}
+        <nav className="ed-nav" aria-label="Primary sections">
+          {NAV_LINKS.map((item) => (
+            <a key={item.href} href={item.href} className="ed-nav-link">
+              {item.label}
+            </a>
+          ))}
+        </nav>
+
+        <div className="ed-header-actions">
+          <button
+            type="button"
+            className="ed-icon-pill"
+            onClick={toggleTheme}
+            title={
+              theme === 'dark'
+                ? 'Switch to Paper Mode (Light)'
+                : 'Switch to Night Mode (Obsidian)'
+            }
+            aria-label={theme === 'dark' ? 'Switch to Paper Mode' : 'Switch to Night Mode'}
+          >
+            <span aria-hidden="true">{theme === 'dark' ? '☀️' : '🌙'}</span>
+            <span className="ed-pill-text">{theme === 'dark' ? 'PAPER MODE' : 'NIGHT MODE'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="ed-icon-pill"
+            onClick={() => openModal('SEASON_SELECT')}
+            title="Configure Seasonal Weather"
+            aria-label="Select Season"
+          >
+            <span aria-hidden="true">{currentIcon}</span>
+            <span className="ed-pill-text hide-sm">{SEASON_PRESETS[activeSeason]?.tag?.toUpperCase() || 'SEASON'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="ed-icon-pill ed-audio-btn"
+            onClick={toggleAudio}
+            title={audioEnabled ? 'Mute Audio' : 'Enable Audio'}
+            aria-label={audioEnabled ? 'Mute Audio' : 'Enable Audio'}
+          >
+            {audioEnabled ? '🔊' : '🔇'}
+          </button>
+
+          <button
+            type="button"
+            className="ed-cta-btn"
+            onClick={handleLaunchGame}
+          >
+            ▶ PLAY ARCADE
+          </button>
         </div>
       </div>
     </header>

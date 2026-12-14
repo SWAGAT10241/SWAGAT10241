@@ -16,6 +16,8 @@ export const ACTION_TYPES = Object.freeze({
   SET_GAMEPAD_STATUS: 'SET_GAMEPAD_STATUS',
   GAME_OVER: 'GAME_OVER',
   SET_SEASON: 'SET_SEASON',
+  TOGGLE_THEME: 'TOGGLE_THEME',
+  SET_THEME: 'SET_THEME',
 });
 
 export const SCREENS = Object.freeze({
@@ -36,6 +38,7 @@ export const initialState = {
   isGamepadConnected: false,
   gameOverData: null,
   season: 'auto',
+  theme: 'light',
 };
 
 export function gameReducer(state, action) {
@@ -125,6 +128,18 @@ export function gameReducer(state, action) {
       return {
         ...state,
         season: action.payload,
+      };
+
+    case ACTION_TYPES.TOGGLE_THEME:
+      return {
+        ...state,
+        theme: state.theme === 'dark' ? 'light' : 'dark',
+      };
+
+    case ACTION_TYPES.SET_THEME:
+      return {
+        ...state,
+        theme: action.payload === 'light' ? 'light' : 'dark',
       };
 
     default:
