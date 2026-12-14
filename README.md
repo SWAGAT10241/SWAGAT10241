@@ -36,7 +36,36 @@ I'm **Swagat Sourav Dhar**, a Computer Science engineer specializing in **IoT & 
 - 💻 **Full-Stack Engineering:** High-performance React 18 & Node.js/Express architectures, WebSockets streaming, MongoDB
 - 🚀 **Flagship Platform:** [TrailGuard / SWAAS](https://github.com/SWAGAT10241/Smart-Wearable) — smart wearable assistance, fall detection & health monitoring ecosystem
 - 📦 **Open-Source:** [seasonal-particles](https://github.com/SWAGAT10241/seasonal-particles) — zero-dependency 60 FPS atmospheric particle engine with cursor repulsion & 3D aerodynamics
-- 🎮 **Creative Code:** [Cyber-Pulse: Void Breaker](https://swagat10241.github.io/SWAGAT10241/) — PlayStation OS browser arcade with procedural Web Audio & seasonal weather
+- 🎨 **Interactive Portfolio:** [swagat10241.github.io/SWAGAT10241](https://swagat10241.github.io/SWAGAT10241/) — dual-theme Paper Blueprint & Night Obsidian editorial showcase + playable Cyber-Pulse arcade
+
+<img src="https://raw.githubusercontent.com/SWAGAT10241/seasonal-particles/main/assets/seasonal-divider.svg" width="100%" alt="Seasonal Divider" />
+
+### 🎨 Interactive Editorial Portfolio (`Paper & Night Obsidian`)
+
+> **Live Website:** [https://swagat10241.github.io/SWAGAT10241/](https://swagat10241.github.io/SWAGAT10241/) — A dual-theme developer showcase blending warm archival blueprint illustration (Day) and moonlit PlayStation Obsidian aesthetics (Night) with external [@swagat10241/seasonal-particles](https://github.com/SWAGAT10241/seasonal-particles) physics.
+
+<div align="center">
+
+<a href="https://swagat10241.github.io/SWAGAT10241/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./public/art/hero-horizon-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="./public/art/hero-horizon.png" />
+    <img src="./public/art/hero-horizon.png" alt="Swagat Sourav Dhar — Dual-Theme Editorial Portfolio Panorama" width="100%" style="max-width: 720px; border-radius: 10px;" />
+  </picture>
+</a>
+
+<br/><br/>
+
+[![Visit Live Portfolio](https://img.shields.io/badge/🌐_Visit_Live_Portfolio-2C5282?style=for-the-badge)](https://swagat10241.github.io/SWAGAT10241/)
+[![Explore System Map](https://img.shields.io/badge/🗺️_Interactive_System_Map-0070D1?style=for-the-badge)](https://swagat10241.github.io/SWAGAT10241/#architecture)
+[![Play Cyber-Pulse](https://img.shields.io/badge/▶_Play_Cyber--Pulse-0F172A?style=for-the-badge)](https://swagat10241.github.io/SWAGAT10241/#builds)
+
+</div>
+
+- **Dual Day / Night Atmosphere:** Instant switching between **Paper Mode** (archival blueprint watercolor & botanical ink) and **Night Mode** (moonlit lakeside art & Obsidian PlayStation palette) synced with live seasonal particles.
+- **Interactive System Topology Map (`#architecture`):** Clickable architectural landmarks with live payload inspection, pipeline tracing, and fault/alert simulation across **TrailGuard / SWAAS**, **Cyber-Pulse**, and **seasonal-particles**.
+- **Unboxed Engineering Journal (`#timeline`):** Borderless milestone narrative from ESP32 workbench wiring & GrabCAD 3D enclosures to WebSocket backends, HTML5 Canvas audio synthesis, and open-source packaging.
+- **Core Stack, Collaboration Composer & Q&A (`#stack`, `#contact`, `#faq`):** Direct email composer, recruiter/engineer FAQ accordion, and season/leaderboard modals.
 
 <img src="https://raw.githubusercontent.com/SWAGAT10241/seasonal-particles/main/assets/seasonal-divider.svg" width="100%" alt="Seasonal Divider" />
 
