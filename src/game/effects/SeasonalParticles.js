@@ -4,5 +4,6 @@
 export {
   SeasonalParticles,
   SEASONS,
+  detectCurrentSeason,
   createSeasonalParticles,
-} from '../../../packages/seasonal-particles/src/index.js';
+} from '@swagat10241/seasonal-particles';
