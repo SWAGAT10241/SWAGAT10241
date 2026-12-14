@@ -5,7 +5,7 @@
  */
 import React, { useEffect, useRef } from 'react';
 import { useGame } from '../../hooks/useGame.js';
-import { SeasonalParticles } from '../../game/effects/SeasonalParticles.js';
+import { SeasonalParticles } from '@swagat10241/seasonal-particles';
 import { SEASON_PRESETS, SEASONS } from '../../config/season.config.js';
 
 export function BackgroundWaves() {

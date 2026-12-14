@@ -2,7 +2,7 @@
 
 <!-- PlayStation OS Dynamic Seamless Seasonal Weather Header -->
 <a href="https://swagat10241.github.io/SWAGAT10241/">
-  <img src="./assets/seasonal-weather.svg" width="100%" alt="Swagat Sourav Dhar — PlayStation OS Atmosphere" />
+  <img src="https://raw.githubusercontent.com/SWAGAT10241/seasonal-particles/main/assets/seasonal-weather.svg" width="100%" alt="Swagat Sourav Dhar — PlayStation OS Atmosphere" />
 </a>
 
 <br/><br/>
@@ -25,7 +25,7 @@
 
 </div>
 
-<img src="./assets/seasonal-divider.svg" width="100%" alt="Seasonal Divider" />
+<img src="https://raw.githubusercontent.com/SWAGAT10241/seasonal-particles/main/assets/seasonal-divider.svg" width="100%" alt="Seasonal Divider" />
 
 ### 👨‍💻 About Me
 
@@ -38,7 +38,7 @@ I'm **Swagat Sourav Dhar**, a Computer Science engineer specializing in **IoT & 
 - 📦 **Open-Source:** [seasonal-particles](https://github.com/SWAGAT10241/seasonal-particles) — zero-dependency 60 FPS atmospheric particle engine with cursor repulsion & 3D aerodynamics
 - 🎮 **Creative Code:** [Cyber-Pulse: Void Breaker](https://swagat10241.github.io/SWAGAT10241/) — PlayStation OS browser arcade with procedural Web Audio & seasonal weather
 
-<img src="./assets/seasonal-divider.svg" width="100%" alt="Seasonal Divider" />
+<img src="https://raw.githubusercontent.com/SWAGAT10241/seasonal-particles/main/assets/seasonal-divider.svg" width="100%" alt="Seasonal Divider" />
 
 ### 🚀 Flagship Project — TrailGuard / SWAAS
 
@@ -56,7 +56,7 @@ I'm **Swagat Sourav Dhar**, a Computer Science engineer specializing in **IoT & 
 | **Backend & Telemetry** | Node.js, Express, MongoDB, WebSocket live data streams, JWT auth |
 | **Frontend Dashboard** | React 18, Vite, Tailwind CSS, MapLibre GL live telemetry map |
 
-<img src="./assets/seasonal-divider.svg" width="100%" alt="Seasonal Divider" />
+<img src="https://raw.githubusercontent.com/SWAGAT10241/seasonal-particles/main/assets/seasonal-divider.svg" width="100%" alt="Seasonal Divider" />
 
 ### 🕹️ Interactive Playground — Cyber-Pulse: Void Breaker
 
@@ -76,7 +76,7 @@ A high-performance browser arcade simulation and PlayStation-themed console OS p
 
 </div>
 
-<img src="./assets/seasonal-divider.svg" width="100%" alt="Seasonal Divider" />
+<img src="https://raw.githubusercontent.com/SWAGAT10241/seasonal-particles/main/assets/seasonal-divider.svg" width="100%" alt="Seasonal Divider" />
 
 ### 📦 Open-Source Libraries
 
@@ -92,7 +92,7 @@ A high-performance browser arcade simulation and PlayStation-themed console OS p
 
 </div>
 
-<img src="./assets/seasonal-divider.svg" width="100%" alt="Seasonal Divider" />
+<img src="https://raw.githubusercontent.com/SWAGAT10241/seasonal-particles/main/assets/seasonal-divider.svg" width="100%" alt="Seasonal Divider" />
 
 ### 🛠️ Tech Stack & Tools
 
@@ -107,7 +107,7 @@ A high-performance browser arcade simulation and PlayStation-themed console OS p
 
 </div>
 
-<img src="./assets/seasonal-divider.svg" width="100%" alt="Seasonal Divider" />
+<img src="https://raw.githubusercontent.com/SWAGAT10241/seasonal-particles/main/assets/seasonal-divider.svg" width="100%" alt="Seasonal Divider" />
 
 ### 📊 GitHub Activity
 
@@ -134,7 +134,7 @@ A high-performance browser arcade simulation and PlayStation-themed console OS p
 
 </div>
 
-<img src="./assets/seasonal-divider.svg" width="100%" alt="Seasonal Divider" />
+<img src="https://raw.githubusercontent.com/SWAGAT10241/seasonal-particles/main/assets/seasonal-divider.svg" width="100%" alt="Seasonal Divider" />
 
 <div align="center">
   <sub>Designed &amp; maintained by <a href="https://github.com/SWAGAT10241">Swagat Sourav Dhar</a></sub>
