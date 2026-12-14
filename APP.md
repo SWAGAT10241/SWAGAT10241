@@ -1,6 +1,6 @@
-# Cyber-Pulse: Void Breaker (Vite + React)
+# Swagat Sourav Dhar — Portfolio & Cyber-Pulse App
 
-A modular, high-performance browser arcade experience and PlayStation-themed console OS playground built with **React 18**, **Vite 5**, **HTML5 Canvas 2D**, and the **Web Audio API**.
+Dual-theme editorial developer portfolio (Paper Blueprint & Obsidian) paired with the playable **Cyber-Pulse: Void Breaker** Canvas 2D arcade simulation, built with **React 18**, **Vite 5**, **Web Audio API**, and external [@swagat10241/seasonal-particles](https://github.com/SWAGAT10241/seasonal-particles).
 
 ---
 
@@ -16,6 +16,7 @@ SWAGAT10241/
 ├── legacy/
 │   └── standalone.html              # Preserved monolithic legacy single-file demo
 ├── public/                          # Static distribution assets
+│   ├── art/                         # Hand-painted Day & Night editorial illustrations + monogram
 │   ├── favicon.svg                  # Brand favicon
 │   ├── gameplay-demo.gif            # Game visual preview
 │   └── profile.png                  # Profile avatar asset
@@ -43,8 +44,6 @@ SWAGAT10241/
 │   │   │   ├── GameEngine.js        # Decoupled Canvas 2D engine & game loop
 │   │   │   ├── CollisionSystem.js   # Bounding box & distance collision checks
 │   │   │   └── ParticleSystem.js    # Spark & explosion effects
-│   │   ├── effects/
-│   │   │   └── SeasonalParticles.js # 60FPS weather engine (Snow, Leaves, Rain, Sakura, Fireflies)
 │   │   ├── entities/
 │   │   │   ├── PlayerShip.js        # Player state, movement, parry bubble
 │   │   │   ├── BossDreadnought.js   # Boss movement patterns, HP, phases
@@ -59,16 +58,17 @@ SWAGAT10241/
 │   │   ├── common/                  # Reusable UI primitives
 │   │   │   ├── Badge.jsx            # Status badge
 │   │   │   ├── Button.jsx           # Styled button with variants
+│   │   │   ├── CustomCursor.jsx     # Adaptive editorial & arcade targeting cursor
 │   │   │   ├── ErrorBoundary.jsx    # React Error Boundary for resilient crash recovery
-│   │   │   ├── Modal.jsx            # Accessible dialog shell
+│   │   │   ├── Modal.jsx            # Accessible portal dialog shell
 │   │   │   └── Toast.jsx            # PlayStation trophy notification
 │   │   ├── layout/                  # Shell & ambient layout
-│   │   │   ├── Header.jsx           # PlayStation OS top navigation bar with Season pill
-│   │   │   ├── Footer.jsx           # Controller hints & footer bar
-│   │   │   └── BackgroundWaves.jsx  # Ambient procedural light ribbons & weather canvas
-│   │   ├── dashboard/               # Dashboard view
-│   │   │   ├── Dashboard.jsx        # Main console dashboard
-│   │   │   ├── HeroCard.jsx         # Enhanced hero game launch card
+│   │   │   ├── Header.jsx           # Sticky editorial header with Day/Night & Season controls
+│   │   │   ├── Footer.jsx           # Controller hints & footer bar (Arcade mode)
+│   │   │   └── BackgroundWaves.jsx  # External @swagat10241/seasonal-particles + Arcade ribbons
+│   │   ├── dashboard/               # Editorial portfolio view
+│   │   │   ├── Dashboard.jsx        # Scroll-storytelling hub, timeline, stack & contact
+│   │   │   ├── EditorialIllustrations.jsx # Day/Night art, CAD sketch & topology suite
 │   │   │   ├── LeaderboardModal.jsx # Live leaderboard & score viewer
 │   │   │   └── SeasonModal.jsx      # Interactive weather & season switcher dialog
 │   │   └── game/                    # Game view UI
@@ -79,7 +79,8 @@ SWAGAT10241/
 │   ├── styles/                      # Modular CSS stylesheets
 │   │   ├── variables.css            # CSS custom properties
 │   │   ├── global.css               # Base reset & typography
-│   │   └── components.css           # Modular component styling
+│   │   ├── components.css           # Arcade HUD & modal styling
+│   │   └── editorial.css            # Dual-theme Paper & Obsidian editorial tokens/layout
 │   ├── utils/                       # Shared helpers & utilities
 │   │   ├── formatters.js            # Number formatting (score padding, time)
 │   │   ├── logger.js                # Environment-aware structured logger

@@ -36,6 +36,7 @@ SWAGAT10241/
 ├── legacy/                     # Archived legacy single-file demo
 │   └── standalone.html
 ├── public/                     # Static distribution assets
+│   ├── art/                    # Day & Night watercolor artworks + monogram
 │   ├── favicon.svg
 │   ├── gameplay-demo.gif
 │   └── profile.png
@@ -56,7 +57,6 @@ SWAGAT10241/
 │   ├── game/                   # Decoupled business & simulation logic
 │   │   ├── audio/              # Procedural Web Audio API sound generator
 │   │   ├── core/               # Canvas 2D engine, collision & particles
-│   │   ├── effects/            # Seasonal weather engines (Snow, Leaves, Raindrops)
 │   │   ├── entities/           # Ship, Boss, and Projectiles
 │   │   └── input/              # Unified keyboard, touch & gamepad controller
 │   ├── hooks/                  # Reusable custom React hooks
@@ -64,13 +64,14 @@ SWAGAT10241/
 │   │   ├── useGame.js          # GameContext consumer
 │   │   └── useGamepad.js       # Gamepad API integration
 │   ├── components/             # Reusable UI components
-│   │   ├── common/             # Primitives: Button, Badge, Modal, Toast, ErrorBoundary
-│   │   ├── layout/             # Shell: Header, Footer, BackgroundWaves
-│   │   ├── dashboard/          # Views: Dashboard, HeroCard, LeaderboardModal, SeasonModal
+│   │   ├── common/             # Primitives: Button, Badge, Modal (Portal), Toast, CustomCursor, ErrorBoundary
+│   │   ├── layout/             # Shell: Header, Footer, BackgroundWaves (@swagat10241/seasonal-particles)
+│   │   ├── dashboard/          # Views: Dashboard, EditorialIllustrations, LeaderboardModal, SeasonModal
 │   │   └── game/               # In-Game: GameView, GameHUD, VirtualControls, GameOverModal
 │   ├── styles/                 # Modular CSS architecture
 │   │   ├── variables.css       # CSS custom properties
-│   │   ├── components.css      # Component-level styling
+│   │   ├── components.css      # Component & modal styling
+│   │   ├── editorial.css       # Paper Blueprint & Obsidian editorial tokens & layout
 │   │   └── global.css          # Reset & base canvas styling
 │   ├── utils/                  # Helpers: logger, storage, formatters
 │   ├── App.jsx                 # Application root orchestrator
@@ -87,7 +88,7 @@ SWAGAT10241/
 ### A. Business Logic vs. UI
 - **Pure Game Logic**: `GameEngine`, `PlayerShip`, `BossDreadnought`, and `CollisionSystem` are standard ES6 classes with **zero React DOM dependencies**. They can run in headless tests or Node canvas environments.
 - **Event-Driven Communication**: When game state changes (score, HP, boss status), `GameEngine` dispatches through subscribed callback listeners without knowing anything about React components.
-- **Presentation**: Components (`GameHUD`, `HeroCard`, `LeaderboardModal`) render state provided via React Context and dispatch actions.
+- **Presentation**: Components (`GameHUD`, `Dashboard`, `EditorialIllustrations`, `LeaderboardModal`) render state provided via React Context and dispatch actions.
 
 ### B. Input Abstraction
 `InputController` unifies four distinct input vectors:
