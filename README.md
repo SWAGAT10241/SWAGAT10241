@@ -27,22 +27,20 @@
 
 <img src="https://raw.githubusercontent.com/SWAGAT10241/seasonal-particles/main/assets/seasonal-divider.svg" width="100%" alt="Seasonal Divider" />
 
-### Hey, I'm Swagat 👋
+### About Me
 
-I'm a Computer Science undergrad studying **IoT** (`B.Tech CSE`). Most days I'm either wiring sensors onto an ESP32 on my desk, sketching quick 3D cases in CAD, or writing Node.js and React code to bring live data onto a screen.
+I'm **Swagat Sourav Dhar**, a B.Tech Computer Science & Engineering student specializing in the **Internet of Things (IoT)**. I design and build end-to-end systems—connecting ESP32 hardware and 3D-modeled enclosures to real-time Node.js backends and fast, responsive React interfaces.
 
-I enjoy software that feels snappy and alive without dragging in giant dependencies—whether that's tracking live heart rate and falls from a wearable band, synthesizing boss-fight audio in math, or sketching leaves and snow onto an HTML5 canvas.
-
-- **Studying:** B.Tech in Computer Science & Engineering (Internet of Things)
-- **Hardware & CAD:** ESP32 firmware, biometric/motion sensors, GPS logging, GrabCAD 3D enclosures
-- **Web & Cloud:** React 18, Vite, Node.js, Express, WebSockets, MongoDB, MapLibre GL
-- **Always happy to chat about:** software or IoT internships, hardware prototypes, and creative web builds
+- **Education:** B.Tech in Computer Science & Engineering (IoT Specialization)
+- **Embedded & Hardware:** ESP32 firmware, biometric/IMU sensor telemetry, GPS integration, 3D CAD enclosures (GrabCAD)
+- **Full-Stack & Web:** React 18, Vite, Node.js, Express, WebSockets, MongoDB, MapLibre GL, HTML5 Canvas
+- **Open To:** Software Engineering & IoT internships, full-stack product engineering, and open-source collaboration
 
 <img src="https://raw.githubusercontent.com/SWAGAT10241/seasonal-particles/main/assets/seasonal-divider.svg" width="100%" alt="Seasonal Divider" />
 
-### 🌐 My Portfolio Website
+### Portfolio Website
 
-**[swagat10241.github.io/SWAGAT10241](https://swagat10241.github.io/SWAGAT10241/)** — I recently rebuilt my site with a hand-painted **Paper Mode** (daylight) and **Night Mode** toggle, an interactive architecture map you can click through, a step-by-step build timeline, and live seasonal leaves and snow reacting to your cursor.
+**[swagat10241.github.io/SWAGAT10241](https://swagat10241.github.io/SWAGAT10241/)** — Dual-theme web portfolio featuring **Paper Mode** (archival blueprint) and **Night Mode** (PlayStation Obsidian), an interactive system topology map, a hardware-to-browser engineering timeline, and live seasonal particle physics.
 
 <div align="center">
 
@@ -50,57 +48,63 @@ I enjoy software that feels snappy and alive without dragging in giant dependenc
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./public/art/hero-horizon-dark.png" />
     <source media="(prefers-color-scheme: light)" srcset="./public/art/hero-horizon.png" />
-    <img src="./public/art/hero-horizon.png" alt="Swagat Sourav Dhar — Portfolio Horizon" width="100%" style="max-width: 700px; border-radius: 10px;" />
+    <img src="./public/art/hero-horizon.png" alt="Swagat Sourav Dhar — Portfolio Showcase (Day & Night Editions)" width="760" />
   </picture>
 </a>
 
+<br/>
+<sub>Light &amp; Dark theme editions adapt automatically to your GitHub appearance · Click to explore live</sub>
 <br/><br/>
 
-[![Open Live Portfolio](https://img.shields.io/badge/🌐_Open_Portfolio-2C5282?style=for-the-badge)](https://swagat10241.github.io/SWAGAT10241/)
-[![See System Map](https://img.shields.io/badge/🗺️_System_Map-0070D1?style=for-the-badge)](https://swagat10241.github.io/SWAGAT10241/#architecture)
+[![Live Portfolio](https://img.shields.io/badge/Live_Portfolio-2C5282?style=for-the-badge&logo=googlechrome&logoColor=white)](https://swagat10241.github.io/SWAGAT10241/)
+[![System Topology Map](https://img.shields.io/badge/System_Architecture-0070D1?style=for-the-badge)](https://swagat10241.github.io/SWAGAT10241/#architecture)
 
 </div>
 
 <img src="https://raw.githubusercontent.com/SWAGAT10241/seasonal-particles/main/assets/seasonal-divider.svg" width="100%" alt="Seasonal Divider" />
 
-### 🚀 Things I've Built
+### Selected Projects
 
 #### 1. [TrailGuard / SWAAS](https://github.com/SWAGAT10241/Smart-Wearable)
-A wearable safety band running on an **ESP32**. It watches heart rate, blood oxygen, and sudden fall spikes, then streams live GPS coordinates over WebSockets and Node.js/MongoDB straight to a React + MapLibre dashboard.
+Connected wearable safety and health monitoring platform built on an **ESP32**. Streams heart rate, SpO₂, fall-detection telemetry, and live GPS coordinates over WebSockets to a Node.js/MongoDB backend and React + MapLibre dashboard.
 
-| Layer | What runs there |
+| Layer | Stack &amp; Implementation |
 | :--- | :--- |
-| **On the wrist** | ESP32, heart-rate & SpO₂ sensors, IMU fall detection, GPS, custom 3D-printed case |
-| **Backend** | Node.js, Express, MongoDB, WebSocket telemetry stream, JWT auth |
-| **Dashboard** | React 18, Vite, Tailwind CSS, live MapLibre GPS map |
+| **Embedded &amp; CAD** | ESP32, biometric &amp; IMU sensors, GPS module, custom 3D enclosure |
+| **Backend &amp; Data** | Node.js, Express, MongoDB, WebSocket live streaming, JWT authentication |
+| **Frontend Client** | React 18, Vite, Tailwind CSS, real-time MapLibre GL telemetry map |
 
 #### 2. [Cyber-Pulse: Void Breaker](https://swagat10241.github.io/SWAGAT10241/)
-A PlayStation-inspired browser boss fight I built from scratch on HTML5 Canvas—complete with timed shield parries, controller rumble, and sound effects generated live with the Web Audio API (zero MP3 files).
+PlayStation-inspired HTML5 Canvas boss-battle simulation featuring shield parry mechanics, Gamepad API haptic rumble, and real-time sound synthesis via the Web Audio API without external audio assets.
 
 <div align="center">
 
 <a href="https://swagat10241.github.io/SWAGAT10241/">
-  <img src="./assets/gameplay-demo.gif" alt="Cyber-Pulse gameplay" width="100%" style="max-width: 560px; border-radius: 10px; border: 2px solid #0070D1;" />
+  <img src="./assets/gameplay-demo.gif" alt="Cyber-Pulse: Void Breaker Gameplay" width="600" />
 </a>
 
 <br/><br/>
 
-[![Play Now](https://img.shields.io/badge/▶_Play_Cyber--Pulse-0070D1?style=for-the-badge&logo=playstation&logoColor=white)](https://swagat10241.github.io/SWAGAT10241/)
-[![App Guide](https://img.shields.io/badge/APP.md-181717?style=for-the-badge&logo=markdown&logoColor=white)](./APP.md)
+[![Launch Simulation](https://img.shields.io/badge/Launch_Simulation-0070D1?style=for-the-badge&logo=playstation&logoColor=white)](https://swagat10241.github.io/SWAGAT10241/)
+[![Application Docs](https://img.shields.io/badge/App_Docs-181717?style=for-the-badge&logo=markdown&logoColor=white)](./APP.md)
 [![Architecture](https://img.shields.io/badge/Architecture-00f0ff?style=for-the-badge&logo=react&logoColor=black)](./docs/ARCHITECTURE.md)
 
 </div>
 
 #### 3. [@swagat10241/seasonal-particles](https://github.com/SWAGAT10241/seasonal-particles)
-I spun the particle backdrop out of this portfolio into its own tiny, zero-dependency Canvas library (~2.1 kB gzipped). It draws maple and oak leaves, snow crystals, rain splash ripples, and reacts when you move your cursor or click—switching automatically across six Indian seasons.
+Zero-dependency Canvas 2D atmospheric particle library (~2.1 kB gzipped) separated into its own repository. Supports cursor repulsion, click shockwaves, 3D leaf rotation, and automatic calendar-based switching across six seasonal presets.
 
-[![Repo](https://img.shields.io/badge/GitHub-seasonal--particles-0070D1?style=flat-square&logo=github&logoColor=white)](https://github.com/SWAGAT10241/seasonal-particles)
-[![Playground](https://img.shields.io/badge/Try_Playground-2C5282?style=flat-square)](https://swagat10241.github.io/seasonal-particles/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](https://github.com/SWAGAT10241/seasonal-particles/blob/main/LICENSE)
+<div align="center">
+
+[![Repository](https://img.shields.io/badge/GitHub-seasonal--particles-0070D1?style=for-the-badge&logo=github&logoColor=white)](https://github.com/SWAGAT10241/seasonal-particles)
+[![Live Playground](https://img.shields.io/badge/Live_Playground-2C5282?style=for-the-badge)](https://swagat10241.github.io/seasonal-particles/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-1E293B?style=for-the-badge)](https://github.com/SWAGAT10241/seasonal-particles/blob/main/LICENSE)
+
+</div>
 
 <img src="https://raw.githubusercontent.com/SWAGAT10241/seasonal-particles/main/assets/seasonal-divider.svg" width="100%" alt="Seasonal Divider" />
 
-### 🛠️ Tools I Reach For
+### Technical Stack
 
 <div align="center">
 
@@ -115,7 +119,7 @@ I spun the particle backdrop out of this portfolio into its own tiny, zero-depen
 
 <img src="https://raw.githubusercontent.com/SWAGAT10241/seasonal-particles/main/assets/seasonal-divider.svg" width="100%" alt="Seasonal Divider" />
 
-### 📊 GitHub Activity
+### GitHub Activity
 
 <div align="center">
 
