@@ -4,5 +4,6 @@
 export {
   SeasonalParticles,
   SEASONS,
+  detectCurrentSeason,
   createSeasonalParticles,
 } from './SeasonalEngine.js';

@@ -1,12 +1,20 @@
 /**
  * @fileoverview SeasonalParticles Master Engine
  * Hardware-accelerated 60fps Canvas 2D simulation with interactive cursor repulsion,
- * click shockwaves, and 6-season aerodynamic botanical/crystalline physics.
+ * click shockwaves, dual dark/light themes, and 6-season aerodynamic botanical/crystalline physics.
  * Zero external dependencies.
  */
 
 export const SEASONS = Object.freeze({
   AUTO: 'auto',
+  // Classical Shada Ritu keys
+  SHISHIRA: 'shishira',
+  VASANTA: 'vasanta',
+  GRISHMA: 'grishma',
+  VARSHA: 'varsha',
+  SHARAD: 'sharad',
+  HEMANTA: 'hemanta',
+  // Legacy / English aliases
   WINTER: 'winter',
   SPRING: 'spring',
   SUMMER: 'summer',
@@ -16,48 +24,307 @@ export const SEASONS = Object.freeze({
   WAVES: 'waves',
 });
 
+const SEASON_ALIAS_MAP = {
+  shishira: 'winter',
+  winter: 'winter',
+  vasanta: 'spring',
+  spring: 'spring',
+  grishma: 'summer',
+  summer: 'summer',
+  varsha: 'rain',
+  rain: 'rain',
+  sharad: 'autumn',
+  autumn: 'autumn',
+  hemanta: 'prewinter',
+  prewinter: 'prewinter',
+  waves: 'waves',
+};
+
+/**
+ * Resolve current date to traditional Shada Ritu seasonal preset.
+ * @param {Date} [date]
+ * @returns {'winter'|'spring'|'summer'|'rain'|'autumn'|'prewinter'}
+ */
+export function detectCurrentSeason(date = new Date()) {
+  const month = date.getMonth() + 1; // 1-12
+  const day = date.getDate();
+  const mmdd = month * 100 + day;
+
+  if (mmdd >= 115 && mmdd <= 314) return 'winter';     // Shishira: Jan 15 - Mar 14
+  if (mmdd >= 315 && mmdd <= 514) return 'spring';     // Vasanta: Mar 15 - May 14
+  if (mmdd >= 515 && mmdd <= 630) return 'summer';     // Grishma: May 15 - Jun 30
+  if (mmdd >= 701 && mmdd <= 831) return 'rain';       // Varsha: Jul 01 - Aug 31
+  if (mmdd >= 901 && mmdd <= 1031) return 'autumn';    // Sharad: Sep 01 - Oct 31
+  return 'prewinter';                                  // Hemanta: Nov 01 - Jan 14
+}
+
+function normalizeSeason(season) {
+  if (!season || season === 'auto') {
+    return detectCurrentSeason();
+  }
+  return SEASON_ALIAS_MAP[String(season).toLowerCase()] || 'winter';
+}
+
 export class SeasonalParticles {
   /**
-   * @param {number} canvasWidth
-   * @param {number} canvasHeight
-   * @param {string | object} options Season name or configuration object
+   * Supports both ergonomic managed Canvas mode:
+   *   new SeasonalParticles(canvasElement, options)
+   * And manual dimensions mode:
+   *   new SeasonalParticles(canvasWidth, canvasHeight, options)
+   *
+   * @param {HTMLCanvasElement | number} canvasOrWidth
+   * @param {number | object} [heightOrOptions]
+   * @param {string | object} [maybeOptions]
    */
-  constructor(canvasWidth, canvasHeight, options = SEASONS.WINTER) {
-    this.width = canvasWidth;
-    this.height = canvasHeight;
+  constructor(canvasOrWidth, heightOrOptions, maybeOptions) {
+    const isCanvasElement =
+      typeof canvasOrWidth === 'object' &&
+      canvasOrWidth !== null &&
+      typeof canvasOrWidth.getContext === 'function';
 
-    const config = typeof options === 'string' ? { season: options } : (options || {});
-    this.season = config.season || SEASONS.WINTER;
-    this.enableCursorRepulsion = config.enableCursorRepulsion !== false;
-    this.enableClickShockwave = config.enableClickShockwave !== false;
+    let rawOptions;
+    if (isCanvasElement) {
+      this.canvas = canvasOrWidth;
+      this.ctx = canvasOrWidth.getContext('2d');
+      this.managed = true;
+      rawOptions = typeof heightOrOptions === 'string'
+        ? { season: heightOrOptions }
+        : (heightOrOptions || {});
+
+      const rect = this.canvas.getBoundingClientRect();
+      this.width = rect.width || (typeof window !== 'undefined' ? window.innerWidth : 800);
+      this.height = rect.height || (typeof window !== 'undefined' ? window.innerHeight : 600);
+    } else {
+      this.canvas = null;
+      this.ctx = null;
+      this.managed = false;
+      this.width = Number(canvasOrWidth) || 800;
+      this.height = Number(heightOrOptions) || 600;
+      rawOptions = typeof maybeOptions === 'string'
+        ? { season: maybeOptions }
+        : (maybeOptions || {});
+    }
+
+    this.options = {
+      season: rawOptions.season || SEASONS.AUTO,
+      theme: rawOptions.theme === 'light' ? 'light' : 'dark',
+      particleCount: typeof rawOptions.particleCount === 'number' ? rawOptions.particleCount : null,
+      speed: typeof rawOptions.speed === 'number' ? rawOptions.speed : 1.0,
+      wind: typeof rawOptions.wind === 'number' ? rawOptions.wind : null,
+      interactive: rawOptions.interactive !== false,
+      enableCursorRepulsion:
+        rawOptions.enableCursorRepulsion !== undefined
+          ? rawOptions.enableCursorRepulsion
+          : rawOptions.interactive !== false,
+      enableClickShockwave:
+        rawOptions.enableClickShockwave !== undefined
+          ? rawOptions.enableClickShockwave
+          : rawOptions.interactive !== false,
+      interactionRadius: rawOptions.interactionRadius || rawOptions.cursorRadius || 140,
+      shockwaveStrength: rawOptions.shockwaveStrength || 10,
+      cursorStrength: rawOptions.cursorStrength || 4.5,
+      autoResize: rawOptions.autoResize !== false,
+      colors: Array.isArray(rawOptions.colors) && rawOptions.colors.length > 0 ? rawOptions.colors : null,
+    };
+
+    this.theme = this.options.theme;
+    this.rawSeason = this.options.season;
+    this.season = normalizeSeason(this.options.season);
+    this.enableCursorRepulsion = this.options.enableCursorRepulsion;
+    this.enableClickShockwave = this.options.enableClickShockwave;
 
     this.particles = [];
     this.ripples = [];
     this.shockwaves = [];
 
     // Aerodynamic Atmospheric Wind
-    this.wind = 0;
-    this.windTarget = 0;
+    this.windOverride = this.options.wind;
+    this.wind = this.windOverride !== null ? this.windOverride : 0;
+    this.windTarget = this.wind;
     this.windTimer = 0;
 
     // Interactive Cursor State
     this.cursor = {
       x: -1000,
       y: -1000,
-      radius: config.cursorRadius || 120,
-      strength: config.cursorStrength || 4.5,
+      radius: this.options.interactionRadius,
+      strength: this.options.cursorStrength,
       active: false,
     };
 
+    this._rafId = 0;
+    this._paused = false;
+    this._destroyed = false;
+    this._listeners = [];
+
+    if (this.managed) {
+      this._syncCanvasSize();
+      this._bindEvents();
+    }
+
     this.initPool();
+
+    if (this.managed) {
+      this._startLoop();
+    }
   }
 
-  setSeason(newSeason) {
-    if (this.season === newSeason) return;
-    this.season = newSeason;
+  _syncCanvasSize() {
+    if (!this.canvas || !this.ctx) return;
+    const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+    const rect = this.canvas.getBoundingClientRect();
+    const cssWidth = rect.width || (typeof window !== 'undefined' ? window.innerWidth : this.width);
+    const cssHeight = rect.height || (typeof window !== 'undefined' ? window.innerHeight : this.height);
+
+    this.canvas.width = Math.max(1, Math.floor(cssWidth * dpr));
+    this.canvas.height = Math.max(1, Math.floor(cssHeight * dpr));
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.resize(cssWidth, cssHeight);
+  }
+
+  _bindEvents() {
+    if (typeof window === 'undefined') return;
+
+    const addListener = (target, event, handler, opts) => {
+      target.addEventListener(event, handler, opts);
+      this._listeners.push({ target, event, handler, opts });
+    };
+
+    if (this.options.autoResize) {
+      addListener(window, 'resize', () => this._syncCanvasSize(), { passive: true });
+    }
+
+    if (this.options.interactive) {
+      addListener(
+        window,
+        'mousemove',
+        (e) => {
+          const rect = this.canvas.getBoundingClientRect();
+          this.onMouseMove(e.clientX - rect.left, e.clientY - rect.top);
+        },
+        { passive: true }
+      );
+
+      addListener(
+        window,
+        'touchmove',
+        (e) => {
+          if (!e.touches || !e.touches[0]) return;
+          const rect = this.canvas.getBoundingClientRect();
+          this.onMouseMove(e.touches[0].clientX - rect.left, e.touches[0].clientY - rect.top);
+        },
+        { passive: true }
+      );
+
+      addListener(window, 'mouseleave', () => this.onPointerLeave(), { passive: true });
+      addListener(window, 'touchend', () => this.onPointerLeave(), { passive: true });
+
+      addListener(
+        window,
+        'click',
+        (e) => {
+          // Ignore clicks directly inside control panels/inputs so UI interactions remain clean
+          if (e.target && e.target.closest && e.target.closest('button, input, select, a, .hud')) {
+            return;
+          }
+          const rect = this.canvas.getBoundingClientRect();
+          this.triggerShockwave(
+            e.clientX - rect.left,
+            e.clientY - rect.top,
+            this.options.shockwaveStrength
+          );
+        },
+        { passive: true }
+      );
+    }
+  }
+
+  _startLoop() {
+    if (this._rafId || this._paused || this._destroyed || !this.ctx) return;
+    const tick = () => {
+      if (this._paused || this._destroyed) return;
+      this.ctx.clearRect(0, 0, this.width, this.height);
+      this.update();
+      this.draw(this.ctx);
+      this._rafId = requestAnimationFrame(tick);
+    };
+    this._rafId = requestAnimationFrame(tick);
+  }
+
+  pause() {
+    this._paused = true;
+    if (this._rafId) {
+      cancelAnimationFrame(this._rafId);
+      this._rafId = 0;
+    }
+  }
+
+  resume() {
+    if (this._destroyed) return;
+    if (!this._paused) return;
+    this._paused = false;
+    if (this.managed) {
+      this._startLoop();
+    }
+  }
+
+  destroy() {
+    this._destroyed = true;
+    this.pause();
+    for (const { target, event, handler, opts } of this._listeners) {
+      target.removeEventListener(event, handler, opts);
+    }
+    this._listeners = [];
     this.particles = [];
     this.ripples = [];
     this.shockwaves = [];
+  }
+
+  setSeason(newSeason) {
+    const normalized = normalizeSeason(newSeason);
+    this.rawSeason = newSeason;
+    if (this.season === normalized && this.particles.length > 0) return;
+    this.season = normalized;
+    this.initPool();
+  }
+
+  setTheme(theme) {
+    const nextTheme = theme === 'light' ? 'light' : 'dark';
+    if (this.theme === nextTheme) return;
+    this.theme = nextTheme;
+    this.options.theme = nextTheme;
+    // Refresh pool colors smoothly
+    this.initPool();
+  }
+
+  setWind(windConfig) {
+    if (typeof windConfig === 'number') {
+      this.windOverride = windConfig;
+      this.wind = windConfig;
+      this.windTarget = windConfig;
+      return;
+    }
+    if (windConfig && typeof windConfig.x === 'number') {
+      this.windOverride = windConfig.x;
+      this.wind = windConfig.x;
+      this.windTarget = windConfig.x;
+    }
+  }
+
+  triggerShockwave(x, y, strength) {
+    if (!this.enableClickShockwave) return;
+    this.shockwaves.push({
+      x,
+      y,
+      radius: 5,
+      maxRadius: 170,
+      speed: 6.5,
+      strength: typeof strength === 'number' ? strength : this.options.shockwaveStrength,
+      alpha: 0.7,
+    });
+  }
+
+  initParticles() {
     this.initPool();
   }
 
@@ -84,16 +351,18 @@ export class SeasonalParticles {
   }
 
   onClick(x, y) {
-    if (!this.enableClickShockwave) return;
-    this.shockwaves.push({
-      x,
-      y,
-      radius: 5,
-      maxRadius: 160,
-      speed: 6.5,
-      strength: 7.0,
-      alpha: 0.65,
-    });
+    this.triggerShockwave(x, y);
+  }
+
+  _getCount(defaultCount) {
+    const base = typeof this.options.particleCount === 'number' && this.options.particleCount > 0
+      ? this.options.particleCount
+      : defaultCount;
+    // Scale gracefully on narrow viewports unless explicitly sized small
+    if (this.width < 520 && base > 50) {
+      return Math.max(30, Math.round(base * 0.72));
+    }
+    return base;
   }
 
   initPool() {
@@ -102,25 +371,25 @@ export class SeasonalParticles {
     this.shockwaves = [];
 
     switch (this.season) {
-      case SEASONS.WINTER:
-        this.createSnowPool(75);
+      case 'winter':
+        this.createSnowPool(this._getCount(75));
         break;
-      case SEASONS.AUTUMN:
-        this.createAutumnPool(42);
+      case 'autumn':
+        this.createAutumnPool(this._getCount(42));
         break;
-      case SEASONS.RAIN:
-        this.createRainPool(90);
+      case 'rain':
+        this.createRainPool(this._getCount(90));
         break;
-      case SEASONS.SPRING:
-        this.createSakuraPool(46);
+      case 'spring':
+        this.createSakuraPool(this._getCount(46));
         break;
-      case SEASONS.SUMMER:
-        this.createSummerPool(38);
+      case 'summer':
+        this.createSummerPool(this._getCount(38));
         break;
-      case SEASONS.PREWINTER:
-        this.createPrewinterPool(46);
+      case 'prewinter':
+        this.createPrewinterPool(this._getCount(46));
         break;
-      case SEASONS.WAVES:
+      case 'waves':
       default:
         break;
     }
@@ -130,37 +399,33 @@ export class SeasonalParticles {
      Physics: Interactive Repulsion & Shockwave Dispersion
      ========================================================================== */
   applyInteractiveForces(p) {
-    // 1. Mouse Cursor Repulsion
     if (this.cursor.active) {
       const dx = p.x - this.cursor.x;
       const dy = p.y - this.cursor.y;
-      const dist = Math.hypot(dx, dy);
+      const radiusSq = this.cursor.radius * this.cursor.radius;
+      const distSq = dx * dx + dy * dy;
 
-      if (dist < this.cursor.radius && dist > 1) {
+      if (distSq < radiusSq && distSq > 1) {
+        const dist = Math.sqrt(distSq);
         const force = (1 - dist / this.cursor.radius) * this.cursor.strength;
-        const normX = dx / dist;
-        const normY = dy / dist;
-
-        p.vx = (p.vx || 0) + normX * force;
-        p.vy = (p.vy || 0) + normY * force;
+        p.vx = (p.vx || 0) + (dx / dist) * force;
+        p.vy = (p.vy || 0) + (dy / dist) * force;
       }
     }
 
-    // 2. Click Shockwave Repulsion
     for (const sw of this.shockwaves) {
       const dx = p.x - sw.x;
       const dy = p.y - sw.y;
       const dist = Math.hypot(dx, dy);
       const ringDist = Math.abs(dist - sw.radius);
 
-      if (ringDist < 30 && dist > 1) {
-        const force = (1 - ringDist / 30) * sw.strength * (1 - sw.radius / sw.maxRadius);
+      if (ringDist < 34 && dist > 1) {
+        const force = (1 - ringDist / 34) * sw.strength * (1 - sw.radius / sw.maxRadius);
         p.vx = (p.vx || 0) + (dx / dist) * force;
         p.vy = (p.vy || 0) + (dy / dist) * force;
       }
     }
 
-    // Velocity decay (damping friction to avoid runaway acceleration)
     if (p.vx !== undefined) {
       p.x += p.vx;
       p.vx *= 0.91;
@@ -182,21 +447,36 @@ export class SeasonalParticles {
     }
   }
 
+  _stepWind(defaultOscillationFn) {
+    if (this.windOverride !== null) {
+      this.wind += (this.windOverride - this.wind) * 0.08;
+      return;
+    }
+    defaultOscillationFn();
+  }
+
   /* ==========================================================================
-     1. WINTER: Dendritic Fractal Snowflakes
+     1. WINTER / SHISHIRA: Dendritic Fractal Snowflakes
      ========================================================================== */
   createSnowPool(count) {
+    const colors = this.options.colors || (
+      this.theme === 'light'
+        ? ['#0284c7', '#0369a1', '#38bdf8', '#475569', '#0ea5e9']
+        : ['#ffffff', '#e0f4ff', '#bae6fd']
+    );
+
     for (let i = 0; i < count; i++) {
       this.particles.push({
         x: Math.random() * this.width,
         y: Math.random() * this.height,
-        radius: Math.random() * 2.8 + 1,
+        radius: Math.random() * 2.8 + 1.1,
         speedY: Math.random() * 1.5 + 0.8,
         speedX: Math.random() * 0.6 - 0.3,
         wobble: Math.random() * Math.PI * 2,
         wobbleSpeed: Math.random() * 0.03 + 0.015,
-        alpha: Math.random() * 0.5 + 0.45,
-        isCrystal: Math.random() > 0.82,
+        alpha: this.theme === 'light' ? Math.random() * 0.35 + 0.55 : Math.random() * 0.5 + 0.45,
+        isCrystal: Math.random() > 0.78,
+        color: colors[Math.floor(Math.random() * colors.length)],
         vx: 0,
         vy: 0,
       });
@@ -204,17 +484,20 @@ export class SeasonalParticles {
   }
 
   updateSnow() {
-    this.windTimer++;
-    if (this.windTimer > 180) {
-      this.windTarget = (Math.random() - 0.45) * 1.2;
-      this.windTimer = 0;
-    }
-    this.wind += (this.windTarget - this.wind) * 0.02;
+    const spd = this.options.speed;
+    this._stepWind(() => {
+      this.windTimer++;
+      if (this.windTimer > 180) {
+        this.windTarget = (Math.random() - 0.45) * 1.2;
+        this.windTimer = 0;
+      }
+      this.wind += (this.windTarget - this.wind) * 0.02;
+    });
 
     for (const p of this.particles) {
-      p.wobble += p.wobbleSpeed;
-      p.y += p.speedY;
-      p.x += Math.sin(p.wobble) * 0.7 + this.wind + p.speedX;
+      p.wobble += p.wobbleSpeed * spd;
+      p.y += p.speedY * spd;
+      p.x += (Math.sin(p.wobble) * 0.7 + this.wind + p.speedX) * spd;
 
       this.applyInteractiveForces(p);
 
@@ -228,17 +511,18 @@ export class SeasonalParticles {
   }
 
   drawSnow(ctx) {
+    const isLight = this.theme === 'light';
     for (const p of this.particles) {
       ctx.save();
       ctx.globalAlpha = p.alpha;
       ctx.translate(p.x, p.y);
 
       if (p.isCrystal && p.radius > 2) {
-        ctx.strokeStyle = '#e0f4ff';
-        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = p.color;
+        ctx.fillStyle = p.color;
         ctx.lineWidth = 1.3;
-        ctx.shadowColor = '#00f0ff';
-        ctx.shadowBlur = 8;
+        ctx.shadowColor = isLight ? 'rgba(2, 132, 199, 0.35)' : '#00f0ff';
+        ctx.shadowBlur = isLight ? 4 : 8;
         ctx.rotate(p.wobble);
 
         const armLen = p.radius * 3.5;
@@ -263,9 +547,9 @@ export class SeasonalParticles {
           ctx.rotate(Math.PI / 3);
         }
       } else {
-        ctx.fillStyle = '#ffffff';
-        ctx.shadowColor = '#00f0ff';
-        ctx.shadowBlur = 6;
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = isLight ? 'rgba(2, 132, 199, 0.25)' : '#00f0ff';
+        ctx.shadowBlur = isLight ? 3 : 6;
         ctx.beginPath();
         ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
         ctx.fill();
@@ -276,12 +560,14 @@ export class SeasonalParticles {
   }
 
   /* ==========================================================================
-     2. AUTUMN: Botanical Sugar Maple & Oak Leaves with 3D Tumbling
+     2. AUTUMN / SHARAD: Botanical Sugar Maple & Oak Leaves with 3D Tumbling
      ========================================================================== */
   createAutumnPool(count) {
-    const leafPalettes = [
-      '#d84315', '#ff8f00', '#ef6c00', '#c25920', '#ffd54f', '#b45309',
-    ];
+    const leafPalettes = this.options.colors || (
+      this.theme === 'light'
+        ? ['#c2410c', '#b91c1c', '#d97706', '#9a3412', '#b45309', '#ea580c']
+        : ['#d84315', '#ff8f00', '#ef6c00', '#c25920', '#ffd54f', '#b45309']
+    );
 
     for (let i = 0; i < count; i++) {
       this.particles.push({
@@ -295,7 +581,7 @@ export class SeasonalParticles {
         tilt: Math.random() * Math.PI * 2,
         tiltSpeed: Math.random() * 0.04 + 0.02,
         color: leafPalettes[Math.floor(Math.random() * leafPalettes.length)],
-        alpha: Math.random() * 0.4 + 0.6,
+        alpha: this.theme === 'light' ? Math.random() * 0.25 + 0.75 : Math.random() * 0.4 + 0.6,
         type: Math.random() > 0.5 ? 'maple' : 'oak',
         vx: 0,
         vy: 0,
@@ -304,18 +590,21 @@ export class SeasonalParticles {
   }
 
   updateAutumn() {
-    this.windTimer++;
-    if (this.windTimer > 150) {
-      this.windTarget = Math.random() * 1.5 + 0.5;
-      this.windTimer = 0;
-    }
-    this.wind += (this.windTarget - this.wind) * 0.03;
+    const spd = this.options.speed;
+    this._stepWind(() => {
+      this.windTimer++;
+      if (this.windTimer > 150) {
+        this.windTarget = Math.random() * 1.5 + 0.5;
+        this.windTimer = 0;
+      }
+      this.wind += (this.windTarget - this.wind) * 0.03;
+    });
 
     for (const p of this.particles) {
-      p.angle += p.angularSpeed;
-      p.tilt += p.tiltSpeed;
-      p.y += p.speedY + Math.sin(p.tilt) * 0.4;
-      p.x += Math.sin(p.angle) * 1.2 + this.wind;
+      p.angle += p.angularSpeed * spd;
+      p.tilt += p.tiltSpeed * spd;
+      p.y += (p.speedY + Math.sin(p.tilt) * 0.4) * spd;
+      p.x += (Math.sin(p.angle) * 1.2 + this.wind) * spd;
 
       this.applyInteractiveForces(p);
 
@@ -329,6 +618,7 @@ export class SeasonalParticles {
   }
 
   drawAutumn(ctx) {
+    const isLight = this.theme === 'light';
     for (const p of this.particles) {
       ctx.save();
       ctx.globalAlpha = p.alpha;
@@ -337,7 +627,7 @@ export class SeasonalParticles {
       ctx.scale(Math.cos(p.tilt), 1);
 
       ctx.fillStyle = p.color;
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+      ctx.shadowColor = isLight ? 'rgba(15, 23, 42, 0.22)' : 'rgba(0, 0, 0, 0.45)';
       ctx.shadowBlur = 5;
 
       const s = p.size;
@@ -357,7 +647,7 @@ export class SeasonalParticles {
         ctx.closePath();
         ctx.fill();
 
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.strokeStyle = isLight ? 'rgba(255, 255, 255, 0.55)' : 'rgba(255, 255, 255, 0.45)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(0, s * 0.95);
@@ -387,7 +677,7 @@ export class SeasonalParticles {
         ctx.closePath();
         ctx.fill();
 
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.strokeStyle = isLight ? 'rgba(255, 255, 255, 0.5)' : 'rgba(255, 255, 255, 0.4)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(0, s * 0.95);
@@ -408,7 +698,7 @@ export class SeasonalParticles {
   }
 
   /* ==========================================================================
-     3. RAIN: Water Droplets & Surface Splash Ripples
+     3. RAIN / VARSHA: Water Droplets & Surface Splash Ripples
      ========================================================================== */
   createRainPool(count) {
     for (let i = 0; i < count; i++) {
@@ -418,7 +708,7 @@ export class SeasonalParticles {
         length: Math.random() * 16 + 14,
         speedY: Math.random() * 8 + 14,
         speedX: -2.2,
-        alpha: Math.random() * 0.4 + 0.3,
+        alpha: this.theme === 'light' ? Math.random() * 0.35 + 0.45 : Math.random() * 0.4 + 0.3,
         thickness: Math.random() > 0.8 ? 1.6 : 1.0,
         vx: 0,
         vy: 0,
@@ -439,9 +729,12 @@ export class SeasonalParticles {
   }
 
   updateRain() {
+    const spd = this.options.speed;
+    const windShift = this.windOverride !== null ? this.windOverride * 1.4 : 0;
+
     for (const p of this.particles) {
-      p.y += p.speedY;
-      p.x += p.speedX;
+      p.y += p.speedY * spd;
+      p.x += (p.speedX + windShift) * spd;
 
       this.applyInteractiveForces(p);
 
@@ -456,8 +749,8 @@ export class SeasonalParticles {
 
     for (let i = this.ripples.length - 1; i >= 0; i--) {
       const r = this.ripples[i];
-      r.radius += r.speed;
-      r.alpha -= 0.025;
+      r.radius += r.speed * spd;
+      r.alpha -= 0.025 * spd;
       if (r.alpha <= 0 || r.radius >= r.maxRadius) {
         this.ripples.splice(i, 1);
       }
@@ -465,7 +758,9 @@ export class SeasonalParticles {
   }
 
   drawRain(ctx) {
-    ctx.strokeStyle = '#00f0ff';
+    const isLight = this.theme === 'light';
+    const windShift = this.windOverride !== null ? this.windOverride * 1.4 : 0;
+    ctx.strokeStyle = isLight ? '#0284c7' : '#00f0ff';
     ctx.lineCap = 'round';
 
     for (const p of this.particles) {
@@ -474,7 +769,7 @@ export class SeasonalParticles {
       ctx.lineWidth = p.thickness;
       ctx.beginPath();
       ctx.moveTo(p.x, p.y);
-      ctx.lineTo(p.x + p.speedX * 1.5, p.y + p.length);
+      ctx.lineTo(p.x + (p.speedX + windShift) * 1.5, p.y + p.length);
       ctx.stroke();
       ctx.restore();
     }
@@ -482,7 +777,7 @@ export class SeasonalParticles {
     for (const r of this.ripples) {
       ctx.save();
       ctx.globalAlpha = r.alpha;
-      ctx.strokeStyle = '#90e0ef';
+      ctx.strokeStyle = isLight ? '#0369a1' : '#90e0ef';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.ellipse(r.x, r.y, r.radius, r.radius * 0.35, 0, 0, Math.PI * 2);
@@ -492,10 +787,14 @@ export class SeasonalParticles {
   }
 
   /* ==========================================================================
-     4. SPRING: Cherry Blossom Sakura Petals
+     4. SPRING / VASANTA: Cherry Blossom Sakura Petals
      ========================================================================== */
   createSakuraPool(count) {
-    const sakuraColors = ['#ffb3c6', '#ff70a6', '#ffccd5', '#ff4d6d', '#ffaec9'];
+    const sakuraColors = this.options.colors || (
+      this.theme === 'light'
+        ? ['#ec4899', '#db2777', '#f43f5e', '#be185d', '#fb7185']
+        : ['#ffb3c6', '#ff70a6', '#ffccd5', '#ff4d6d', '#ffaec9']
+    );
     for (let i = 0; i < count; i++) {
       this.particles.push({
         x: Math.random() * this.width,
@@ -508,7 +807,7 @@ export class SeasonalParticles {
         tilt: Math.random() * Math.PI * 2,
         tiltSpeed: Math.random() * 0.03 + 0.015,
         color: sakuraColors[Math.floor(Math.random() * sakuraColors.length)],
-        alpha: Math.random() * 0.35 + 0.55,
+        alpha: this.theme === 'light' ? Math.random() * 0.25 + 0.65 : Math.random() * 0.35 + 0.55,
         vx: 0,
         vy: 0,
       });
@@ -516,18 +815,21 @@ export class SeasonalParticles {
   }
 
   updateSakura() {
-    this.windTimer++;
-    if (this.windTimer > 160) {
-      this.windTarget = Math.random() * 1.2 + 0.3;
-      this.windTimer = 0;
-    }
-    this.wind += (this.windTarget - this.wind) * 0.025;
+    const spd = this.options.speed;
+    this._stepWind(() => {
+      this.windTimer++;
+      if (this.windTimer > 160) {
+        this.windTarget = Math.random() * 1.2 + 0.3;
+        this.windTimer = 0;
+      }
+      this.wind += (this.windTarget - this.wind) * 0.025;
+    });
 
     for (const p of this.particles) {
-      p.angle += p.angularSpeed;
-      p.tilt += p.tiltSpeed;
-      p.y += p.speedY + Math.sin(p.tilt) * 0.3;
-      p.x += Math.sin(p.angle) * 1.0 + this.wind;
+      p.angle += p.angularSpeed * spd;
+      p.tilt += p.tiltSpeed * spd;
+      p.y += (p.speedY + Math.sin(p.tilt) * 0.3) * spd;
+      p.x += (Math.sin(p.angle) * 1.0 + this.wind) * spd;
 
       this.applyInteractiveForces(p);
 
@@ -541,6 +843,7 @@ export class SeasonalParticles {
   }
 
   drawSakura(ctx) {
+    const isLight = this.theme === 'light';
     for (const p of this.particles) {
       ctx.save();
       ctx.globalAlpha = p.alpha;
@@ -549,7 +852,7 @@ export class SeasonalParticles {
       ctx.scale(Math.cos(p.tilt), 1);
 
       ctx.fillStyle = p.color;
-      ctx.shadowColor = 'rgba(255, 112, 166, 0.45)';
+      ctx.shadowColor = isLight ? 'rgba(219, 39, 119, 0.25)' : 'rgba(255, 112, 166, 0.45)';
       ctx.shadowBlur = 6;
 
       const s = p.size;
@@ -567,16 +870,20 @@ export class SeasonalParticles {
   }
 
   /* ==========================================================================
-     5. SUMMER: Bioluminescent Solar Fireflies
+     5. SUMMER / GRISHMA: Bioluminescent Solar Fireflies
      ========================================================================== */
   createSummerPool(count) {
-    const fireflyGlows = ['#fde047', '#facc15', '#fbbf24', '#00f0ff', '#70e000'];
+    const fireflyGlows = this.options.colors || (
+      this.theme === 'light'
+        ? ['#d97706', '#ea580c', '#0284c7', '#16a34a', '#ca8a04']
+        : ['#fde047', '#facc15', '#fbbf24', '#00f0ff', '#70e000']
+    );
     for (let i = 0; i < count; i++) {
       this.particles.push({
         x: Math.random() * this.width,
         y: Math.random() * this.height,
         radius: Math.random() * 2.2 + 1.6,
-        baseAlpha: Math.random() * 0.4 + 0.4,
+        baseAlpha: this.theme === 'light' ? Math.random() * 0.3 + 0.55 : Math.random() * 0.4 + 0.4,
         pulseSpeed: Math.random() * 0.04 + 0.02,
         pulsePhase: Math.random() * Math.PI * 2,
         speedY: -(Math.random() * 0.7 + 0.3),
@@ -589,10 +896,12 @@ export class SeasonalParticles {
   }
 
   updateSummer() {
+    const spd = this.options.speed;
+    const windDrift = this.windOverride !== null ? this.windOverride * 0.5 : 0;
     for (const p of this.particles) {
-      p.pulsePhase += p.pulseSpeed;
-      p.y += p.speedY;
-      p.x += p.speedX + Math.sin(p.pulsePhase) * 0.6;
+      p.pulsePhase += p.pulseSpeed * spd;
+      p.y += p.speedY * spd;
+      p.x += (p.speedX + windDrift + Math.sin(p.pulsePhase) * 0.6) * spd;
 
       this.applyInteractiveForces(p);
 
@@ -606,6 +915,7 @@ export class SeasonalParticles {
   }
 
   drawSummer(ctx) {
+    const isLight = this.theme === 'light';
     for (const p of this.particles) {
       const currentAlpha = p.baseAlpha + Math.sin(p.pulsePhase) * 0.35;
       if (currentAlpha <= 0.05) continue;
@@ -615,16 +925,16 @@ export class SeasonalParticles {
 
       ctx.beginPath();
       ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = isLight ? p.color : '#ffffff';
       ctx.globalAlpha = Math.min(1, currentAlpha * 1.2);
       ctx.shadowColor = p.color;
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = isLight ? 8 : 12;
       ctx.fill();
 
       ctx.beginPath();
       ctx.arc(0, 0, p.radius * 2.5, 0, Math.PI * 2);
       ctx.fillStyle = p.color;
-      ctx.globalAlpha = currentAlpha * 0.3;
+      ctx.globalAlpha = currentAlpha * (isLight ? 0.22 : 0.3);
       ctx.fill();
 
       ctx.restore();
@@ -632,19 +942,21 @@ export class SeasonalParticles {
   }
 
   /* ==========================================================================
-     6. PRE-WINTER: Frosted Botanical Amber Leaves & Twilight Aurora Stars
+     6. PRE-WINTER / HEMANTA: Frosted Botanical Amber Leaves & Twilight Aurora Stars
      ========================================================================== */
   createPrewinterPool(count) {
-    const frostedPalettes = [
-      '#f59e0b', '#d97706', '#b45309', '#ea580c', '#38bdf8', '#00f0ff',
-    ];
+    const frostedPalettes = this.options.colors || (
+      this.theme === 'light'
+        ? ['#b45309', '#9a3412', '#c2410c', '#0284c7', '#0369a1', '#d97706']
+        : ['#f59e0b', '#d97706', '#b45309', '#ea580c', '#38bdf8', '#00f0ff']
+    );
 
     for (let i = 0; i < count; i++) {
       const isStar = Math.random() > 0.6;
       this.particles.push({
         x: Math.random() * this.width,
         y: Math.random() * this.height,
-        size: isStar ? Math.random() * 3 + 2 : Math.random() * 8 + 8,
+        size: isStar ? Math.random() * 3 + 2.2 : Math.random() * 8 + 8,
         speedY: isStar ? Math.random() * 0.9 + 0.4 : Math.random() * 1.4 + 0.8,
         speedX: Math.random() * 0.8 - 0.4,
         angle: Math.random() * Math.PI * 2,
@@ -652,7 +964,7 @@ export class SeasonalParticles {
         tilt: Math.random() * Math.PI * 2,
         tiltSpeed: Math.random() * 0.03 + 0.015,
         color: frostedPalettes[Math.floor(Math.random() * frostedPalettes.length)],
-        alpha: Math.random() * 0.4 + 0.5,
+        alpha: this.theme === 'light' ? Math.random() * 0.25 + 0.7 : Math.random() * 0.4 + 0.5,
         isStar,
         vx: 0,
         vy: 0,
@@ -661,18 +973,21 @@ export class SeasonalParticles {
   }
 
   updatePrewinter() {
-    this.windTimer++;
-    if (this.windTimer > 180) {
-      this.windTarget = (Math.random() - 0.4) * 1.0;
-      this.windTimer = 0;
-    }
-    this.wind += (this.windTarget - this.wind) * 0.02;
+    const spd = this.options.speed;
+    this._stepWind(() => {
+      this.windTimer++;
+      if (this.windTimer > 180) {
+        this.windTarget = (Math.random() - 0.4) * 1.0;
+        this.windTimer = 0;
+      }
+      this.wind += (this.windTarget - this.wind) * 0.02;
+    });
 
     for (const p of this.particles) {
-      p.angle += p.angularSpeed;
-      p.tilt += p.tiltSpeed;
-      p.y += p.speedY + Math.sin(p.tilt) * 0.3;
-      p.x += Math.sin(p.angle) * 0.8 + this.wind;
+      p.angle += p.angularSpeed * spd;
+      p.tilt += p.tiltSpeed * spd;
+      p.y += (p.speedY + Math.sin(p.tilt) * 0.3) * spd;
+      p.x += (Math.sin(p.angle) * 0.8 + this.wind) * spd;
 
       this.applyInteractiveForces(p);
 
@@ -686,6 +1001,7 @@ export class SeasonalParticles {
   }
 
   drawPrewinter(ctx) {
+    const isLight = this.theme === 'light';
     for (const p of this.particles) {
       ctx.save();
       ctx.globalAlpha = p.alpha;
@@ -693,8 +1009,8 @@ export class SeasonalParticles {
 
       if (p.isStar) {
         ctx.fillStyle = p.color;
-        ctx.shadowColor = 'rgba(0, 240, 255, 0.75)';
-        ctx.shadowBlur = 8;
+        ctx.shadowColor = isLight ? 'rgba(2, 132, 199, 0.4)' : 'rgba(0, 240, 255, 0.75)';
+        ctx.shadowBlur = isLight ? 4 : 8;
         ctx.beginPath();
         for (let j = 0; j < 8; j++) {
           ctx.rotate(Math.PI / 4);
@@ -704,7 +1020,7 @@ export class SeasonalParticles {
         ctx.closePath();
         ctx.fill();
 
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = isLight ? '#e0f2fe' : '#ffffff';
         ctx.beginPath();
         ctx.arc(0, 0, p.size * 0.35, 0, Math.PI * 2);
         ctx.fill();
@@ -712,7 +1028,7 @@ export class SeasonalParticles {
         ctx.rotate(p.angle);
         ctx.scale(Math.cos(p.tilt), 1);
         ctx.fillStyle = p.color;
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+        ctx.shadowColor = isLight ? 'rgba(15, 23, 42, 0.2)' : 'rgba(0, 0, 0, 0.45)';
         ctx.shadowBlur = 5;
 
         const s = p.size;
@@ -731,7 +1047,7 @@ export class SeasonalParticles {
         ctx.closePath();
         ctx.fill();
 
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.strokeStyle = isLight ? 'rgba(255, 255, 255, 0.65)' : 'rgba(255, 255, 255, 0.55)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(0, s * 0.95);
@@ -758,36 +1074,36 @@ export class SeasonalParticles {
     this.updateShockwaves();
 
     switch (this.season) {
-      case SEASONS.WINTER:
+      case 'winter':
         this.updateSnow();
         break;
-      case SEASONS.AUTUMN:
+      case 'autumn':
         this.updateAutumn();
         break;
-      case SEASONS.RAIN:
+      case 'rain':
         this.updateRain();
         break;
-      case SEASONS.SPRING:
+      case 'spring':
         this.updateSakura();
         break;
-      case SEASONS.SUMMER:
+      case 'summer':
         this.updateSummer();
         break;
-      case SEASONS.PREWINTER:
+      case 'prewinter':
         this.updatePrewinter();
         break;
-      case SEASONS.WAVES:
+      case 'waves':
       default:
         break;
     }
   }
 
   draw(ctx) {
-    // 1. Draw Shockwave Rings
+    const isLight = this.theme === 'light';
     for (const sw of this.shockwaves) {
       ctx.save();
       ctx.globalAlpha = sw.alpha;
-      ctx.strokeStyle = 'rgba(0, 240, 255, 0.6)';
+      ctx.strokeStyle = isLight ? 'rgba(2, 132, 199, 0.55)' : 'rgba(0, 240, 255, 0.6)';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
@@ -795,33 +1111,32 @@ export class SeasonalParticles {
       ctx.restore();
     }
 
-    // 2. Draw Seasonal Particles
     switch (this.season) {
-      case SEASONS.WINTER:
+      case 'winter':
         this.drawSnow(ctx);
         break;
-      case SEASONS.AUTUMN:
+      case 'autumn':
         this.drawAutumn(ctx);
         break;
-      case SEASONS.RAIN:
+      case 'rain':
         this.drawRain(ctx);
         break;
-      case SEASONS.SPRING:
+      case 'spring':
         this.drawSakura(ctx);
         break;
-      case SEASONS.SUMMER:
+      case 'summer':
         this.drawSummer(ctx);
         break;
-      case SEASONS.PREWINTER:
+      case 'prewinter':
         this.drawPrewinter(ctx);
         break;
-      case SEASONS.WAVES:
+      case 'waves':
       default:
         break;
     }
   }
 }
 
-export function createSeasonalParticles(canvasWidth, canvasHeight, options) {
-  return new SeasonalParticles(canvasWidth, canvasHeight, options);
+export function createSeasonalParticles(canvasOrWidth, heightOrOptions, maybeOptions) {
+  return new SeasonalParticles(canvasOrWidth, heightOrOptions, maybeOptions);
 }
